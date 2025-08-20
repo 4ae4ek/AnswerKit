@@ -1,0 +1,54 @@
+services:
+  bot:
+    build: .
+    container_name: answerkit-bot
+    restart: unless-stopped
+    environment:
+      - TELEGRAM_TOKEN=${TELEGRAM_TOKEN}
+      - LLM_PROVIDER=${LLM_PROVIDER}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GROQ_API_KEY=${GROQ_API_KEY}
+      - ADMIN_USER_IDS=${ADMIN_USER_IDS}
+      - REDIS_URL=redis://redis:6379
+      - PYTHONPATH=/app
+      - MEMORY_MAX_MESSAGES=${MEMORY_MAX_MESSAGES}
+      - REQUESTS_PER_MINUTE=${REQUESTS_PER_MINUTE}
+      - MAX_HISTORY_MESSAGES=${MAX_HISTORY_MESSAGES}
+      - MAX_PROMPT_CHARS=${MAX_PROMPT_CHARS}
+    depends_on:
+      - redis
+      - postgres
+    volumes:
+      - ./logs:/app/logs
+    networks:
+      - telai-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: answerkit-redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - telai-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: answerkit-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=telai
+      - POSTGRES_USER=telai
+      - POSTGRES_PASSWORD=telai
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    networks:
+      - telai-network
+
+volumes:
+  redis_data:
+  pg_data:
+
+networks:
+  telai-network:
+    driver: bridge
